@@ -1,0 +1,49 @@
+export const DEFAULT_ACCOUNTS_ORIGIN = "https://accounts.wordspy.ca";
+
+export interface AccountsConfig {
+  /** Origin of the accounts service. Default https://accounts.wordspy.ca; use http://localhost:3100 in dev. */
+  accountsOrigin: string;
+  /** localStorage key for the offline cache. */
+  storageKey: string;
+  /** How long to wait for /api/me before falling back to the cache. */
+  timeoutMs: number;
+  /** Injected fetch (tests, or a custom implementation). Defaults to globalThis.fetch. */
+  fetch?: typeof fetch;
+}
+
+let config: AccountsConfig = {
+  accountsOrigin: DEFAULT_ACCOUNTS_ORIGIN,
+  storageKey: "wordspy-accounts:me:v1",
+  timeoutMs: 8000,
+};
+
+/** Call once at startup to override defaults, e.g. `configureAccounts({ accountsOrigin: "http://localhost:3100" })`. */
+export function configureAccounts(options: Partial<AccountsConfig>): void {
+  const accountsOrigin = options.accountsOrigin ? options.accountsOrigin.replace(/\/+$/, "") : config.accountsOrigin;
+  config = { ...config, ...options, accountsOrigin };
+}
+
+export function getAccountsConfig(): AccountsConfig {
+  return config;
+}
+
+function withReturnTo(path: string, returnTo?: string): string {
+  const url = `${config.accountsOrigin}${path}`;
+  const target = returnTo ?? (typeof window !== "undefined" ? window.location.href : undefined);
+  return target ? `${url}?returnTo=${encodeURIComponent(target)}` : url;
+}
+
+/** Link to the sign-in page; returns to `returnTo` (default: the current page) afterwards. */
+export function signInUrl(returnTo?: string): string {
+  return withReturnTo("/sign-in", returnTo);
+}
+
+/** Link to the sign-out page; returns to `returnTo` (default: the current page) afterwards. */
+export function signOutUrl(returnTo?: string): string {
+  return withReturnTo("/sign-out", returnTo);
+}
+
+/** Link to the account page (name, colours, passkeys, recovery code). */
+export function accountPageUrl(): string {
+  return `${config.accountsOrigin}/account`;
+}
