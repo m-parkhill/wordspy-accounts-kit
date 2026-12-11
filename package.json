@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Client and server helpers for WordSpy accounts (accounts.wordspy.ca).",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/m-parkhill/wordspy-accounts-kit.git"

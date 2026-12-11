@@ -167,3 +167,7 @@ common traps (`Array#at`, `findLast`, `toSorted`, `structuredClone`, `Object.gro
 `Promise.withResolvers`, `AbortSignal.timeout`, regex lookbehind…). Timeouts use
 `AbortController` + `setTimeout` since `AbortSignal.timeout` is Safari 16+. The server entry is
 Node-only and exempt.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
