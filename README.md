@@ -14,19 +14,36 @@ Works on Safari 15 / iOS 15 (same `browserslist` and lint rules as the games).
 
 ## Install
 
-It's installed straight from GitHub; there's no npm publish step. The built JavaScript and type
-declarations in `dist/` are committed, so installing needs no build (and no `prepare` script,
-which is slower and more fragile for git dependencies on Vercel).
+It's installed straight from GitHub; there's no npm publish step. Pin an exact release tag with
+its tarball URL:
 
 ```jsonc
 // package.json
 "dependencies": {
-  "@wordspy/accounts": "github:m-parkhill/wordspy-accounts-kit#v1"
+  "@wordspy/accounts": "https://codeload.github.com/m-parkhill/wordspy-accounts-kit/tar.gz/refs/tags/v1.0.1"
 }
 ```
 
-`#v1` is a tag (or branch) pointing at the latest 1.x release. React (18+) is an optional peer
-dependency, needed only for `@wordspy/accounts/react`.
+or `npm install https://codeload.github.com/m-parkhill/wordspy-accounts-kit/tar.gz/refs/tags/v1.0.1`.
+To upgrade, change the tag in the URL (see [CHANGELOG.md](CHANGELOG.md)) and run `npm install`.
+
+**Why a tarball URL, not `github:…` or `git+https://…`?** npm rewrites git dependencies to
+`git+ssh://git@github.com/…` in `package-lock.json`, and Vercel's build can't fetch over SSH. A
+tarball URL is an ordinary https download: the lockfile keeps the codeload URL as `resolved` and
+records an `integrity` hash, so `npm ci` is reproducible and fails if the download changes. This
+was checked with npm 11: `npm install`, `npm ci` (also with an empty cache) and later installs of
+other packages all leave `resolved` as the https URL with its `integrity`, and the `.`,
+`./react`, `./server` and `./testing` subpaths and `dist/` resolve (Node and TypeScript
+`moduleResolution: "Bundler"`). Pin a **version tag**, not a branch or `v1`: the integrity hash
+would break as soon as the ref moved.
+
+The built JavaScript and type declarations in `dist/` are committed, so installing needs no build
+(and no `prepare` script). The tarball holds the whole repo (npm doesn't apply `files` to
+remote tarballs), but only `dist/` is imported. React (18+) is an optional peer dependency, needed
+only for `@wordspy/accounts/react`.
+
+Older installs using `github:m-parkhill/wordspy-accounts-kit#v1` keep working (the `v1` tag still
+follows the latest 1.x), but switch to the tarball URL if you deploy on Vercel.
 
 ## Configure
 
@@ -47,11 +64,12 @@ to `:3010`). Add `https://accounts.wordspy.ca` (or your dev URL) to your CSP `co
 ## Use it without React
 
 ```ts
-import { getAccount, signInUrl, signOutUrl, subscribeAccount, getAccountSnapshot } from "@wordspy/accounts";
+import { accountPageUrl, getAccount, signInUrl, signOutUrl, subscribeAccount, getAccountSnapshot } from "@wordspy/accounts";
 
 const account = await getAccount();
 if (account.signedIn) {
   show(account.user.displayName, account.user.avatarBgColor, account.user.avatarTextColor);
+  profileLink.href = accountPageUrl(); // "Back to <this site>" link there, and sign-out returns here
   if (account.offline) showOfflineBadge();
 } else if (!account.offline) {
   link.href = signInUrl(); // returns to the current page afterwards
@@ -60,6 +78,12 @@ if (account.signedIn) {
 // Live updates (online again, page visible again, other tabs):
 const unsubscribe = subscribeAccount(() => render(getAccountSnapshot().account));
 ```
+
+`signInUrl(returnTo?)`, `signOutUrl(returnTo?)` and `accountPageUrl(returnTo?)` all default
+`returnTo` to the current page in a browser (and leave it off on the server). The service only
+honours `returnTo` URLs whose origin is in its `TRUSTED_ORIGINS` allowlist (others are ignored). On the
+account page it shows a "Back to 4play.wordspy.ca"-style link, and signing out there returns to
+`returnTo`.
 
 `AccountState` is `{ signedIn: true, user, sessionExpiresAt, offline }` or
 `{ signedIn: false, offline }`. `user` is `{ id, displayName, avatarBgColor, avatarTextColor, roles }`.
@@ -80,7 +104,8 @@ function Greeting() {
 ```
 
 `<AccountButton returnTo? className? style? signInLabel? offlineLabel? compact? />` renders
-nothing until the state is known, and nothing when signed out and offline.
+nothing until the state is known, and nothing when signed out and offline. Signed out it links to
+sign-in; signed in it links to the account page. Both pass `returnTo` (default: the current page).
 
 **Lazy loading.** Static games can keep the account code out of the main bundle and load it only
 when needed (the package has `sideEffects: false`):
@@ -142,6 +167,25 @@ Defaults: issuer `https://accounts.wordspy.ca`, audience `wordspy`, JWKS
 "http://localhost:3100"` in dev). The JWKS is cached for 10 minutes. Use `isAdmin` in place of
 email-based admin checks.
 
+## Testing your app
+
+`@wordspy/accounts/testing` resets the kit between tests (the account store is module state):
+
+```ts
+import { configureAccounts } from "@wordspy/accounts";
+import { resetAccounts } from "@wordspy/accounts/testing";
+
+beforeEach(() => {
+  resetAccounts(); // state, config and the localStorage cache
+  configureAccounts({ fetch: myFetchMock as typeof fetch });
+});
+```
+
+Or reset parts: `resetAccountState()` (in-memory account, token, timers and listeners) and
+`resetAccountsConfig()` (back to the defaults, undoing `configureAccounts()`). Mock `fetch` via
+`configureAccounts({ fetch })`; `/api/me` returns `{ signedIn: false }` or
+`{ signedIn: true, user, sessionExpiresAt }`.
+
 ## Development
 
 ```bash
@@ -156,9 +200,17 @@ npm run verify     # all of the above; fails if dist/ is out of date
 
 ### Releasing
 
-1. Bump `version` in `package.json`, run `npm run verify`, commit (including `dist/`).
-2. On `main`, tag `vX.Y.Z` and move the major tag: `git tag -f v1 && git push -f origin v1 vX.Y.Z`.
-3. In each app, `npm update @wordspy/accounts` (or reinstall) to pick up the new commit.
+1. Bump `version` in `package.json` (and `package-lock.json`), add a [CHANGELOG.md](CHANGELOG.md)
+   entry, run `npm run verify`, and commit (including `dist/`). Merge to `main`.
+2. On `main`, tag the release and move the major tag (for anyone still on `#v1`):
+   ```bash
+   git tag vX.Y.Z && git tag -f v1
+   git push origin vX.Y.Z && git push -f origin v1
+   ```
+   Never move or re-create a `vX.Y.Z` tag: apps' lockfiles hold the tarball's integrity hash.
+3. In each app, change the tag in the dependency URL
+   (`…/tar.gz/refs/tags/vX.Y.Z`), run `npm install`, and commit `package.json` and
+   `package-lock.json`.
 
 ### Safari 15
 
