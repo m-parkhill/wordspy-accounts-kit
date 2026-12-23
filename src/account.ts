@@ -314,8 +314,11 @@ export async function getAccountToken(): Promise<string | null> {
   return value;
 }
 
-/** Test helper: resets module state. Not part of the public API. */
-export function __resetAccountStateForTests(): void {
+/**
+ * Resets the in-memory account state (snapshot, in-flight request, token, timers, listeners).
+ * Public as `resetAccountState` from `@wordspy/accounts/testing`.
+ */
+export function resetAccountState(): void {
   snapshot = { account: null, checking: false };
   initialised = false;
   inflight = null;
@@ -325,3 +328,6 @@ export function __resetAccountStateForTests(): void {
   listeners.clear();
   if (detachWindowListeners) detachWindowListeners();
 }
+
+/** @deprecated Old internal name; use `resetAccountState` from `@wordspy/accounts/testing`. */
+export const __resetAccountStateForTests = resetAccountState;

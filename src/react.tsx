@@ -29,7 +29,7 @@ export function useAccount(): UseAccountResult {
 }
 
 export interface AccountButtonProps {
-  /** Where sign-in returns to. Default: the current page. */
+  /** Where sign-in returns to, and where the account page links back to. Default: the current page. */
   returnTo?: string;
   className?: string;
   style?: CSSProperties;
@@ -105,7 +105,7 @@ export function AccountButton({
     <a
       className={className}
       style={{ ...baseStyle, ...style }}
-      href={accountPageUrl()}
+      href={accountPageUrl(returnTo)}
       title={account.offline ? `${user.displayName} (${offlineLabel})` : user.displayName}
       data-wordspy-account={account.offline ? "offline" : "signed-in"}
     >

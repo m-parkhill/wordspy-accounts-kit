@@ -50,6 +50,11 @@ export declare class AccountsUnavailableError extends Error {
  * Returns null when signed out. Throws AccountsUnavailableError when offline.
  */
 export declare function getAccountToken(): Promise<string | null>;
-/** Test helper: resets module state. Not part of the public API. */
-export declare function __resetAccountStateForTests(): void;
+/**
+ * Resets the in-memory account state (snapshot, in-flight request, token, timers, listeners).
+ * Public as `resetAccountState` from `@wordspy/accounts/testing`.
+ */
+export declare function resetAccountState(): void;
+/** @deprecated Old internal name; use `resetAccountState` from `@wordspy/accounts/testing`. */
+export declare const __resetAccountStateForTests: typeof resetAccountState;
 export {};

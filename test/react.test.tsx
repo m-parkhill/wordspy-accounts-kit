@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { configureAccounts } from "../src/index";
-import { __resetAccountStateForTests } from "../src/account";
+import { resetAccountState } from "../src/testing";
 import { AccountButton, useAccount } from "../src/react";
 
 const KEY = "wordspy-accounts:me:v1";
@@ -11,7 +11,7 @@ const me = () => ({ signedIn: true, user, sessionExpiresAt: new Date(Date.now() 
 let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
-  __resetAccountStateForTests();
+  resetAccountState();
   localStorage.clear();
   fetchMock = vi.fn();
   configureAccounts({ accountsOrigin: "http://localhost:3100", fetch: fetchMock as unknown as typeof fetch, timeoutMs: 50 });
@@ -33,7 +33,17 @@ describe("AccountButton", () => {
     expect(await screen.findByText("ada")).toBeTruthy();
     expect(screen.getByText("A")).toBeTruthy();
     expect(screen.queryByText("offline")).toBeNull();
-    expect(screen.getByText("ada").closest("a")!.getAttribute("href")).toBe("http://localhost:3100/account");
+    expect(screen.getByText("ada").closest("a")!.getAttribute("href")).toBe(
+      `http://localhost:3100/account?returnTo=${encodeURIComponent(window.location.href)}`,
+    );
+  });
+
+  it("passes returnTo to the account page link when signed in", async () => {
+    fetchMock.mockResolvedValue(Response.json(me()));
+    render(<AccountButton returnTo="https://4play.wordspy.ca/play" />);
+    expect((await screen.findByText("ada")).closest("a")!.getAttribute("href")).toBe(
+      "http://localhost:3100/account?returnTo=https%3A%2F%2F4play.wordspy.ca%2Fplay",
+    );
   });
 
   it("shows the cached profile with an offline badge when the network is down", async () => {

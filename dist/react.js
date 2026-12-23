@@ -61,6 +61,6 @@ export function AccountButton({ returnTo, className, style, signInLabel = "Sign 
         return (_jsx("a", { className: className, style: { ...baseStyle, ...style }, href: signInUrl(returnTo), "data-wordspy-account": "signed-out", children: signInLabel }));
     }
     const { user } = account;
-    return (_jsxs("a", { className: className, style: { ...baseStyle, ...style }, href: accountPageUrl(), title: account.offline ? `${user.displayName} (${offlineLabel})` : user.displayName, "data-wordspy-account": account.offline ? "offline" : "signed-in", children: [_jsx("span", { "aria-hidden": "true", style: { ...avatarStyle, background: user.avatarBgColor ?? "#6366f1", color: user.avatarTextColor ?? "#ffffff" }, children: initial(user.displayName) }), compact ? null : _jsx("span", { children: user.displayName }), account.offline ? _jsx("span", { style: badgeStyle, children: offlineLabel }) : null] }));
+    return (_jsxs("a", { className: className, style: { ...baseStyle, ...style }, href: accountPageUrl(returnTo), title: account.offline ? `${user.displayName} (${offlineLabel})` : user.displayName, "data-wordspy-account": account.offline ? "offline" : "signed-in", children: [_jsx("span", { "aria-hidden": "true", style: { ...avatarStyle, background: user.avatarBgColor ?? "#6366f1", color: user.avatarTextColor ?? "#ffffff" }, children: initial(user.displayName) }), compact ? null : _jsx("span", { children: user.displayName }), account.offline ? _jsx("span", { style: badgeStyle, children: offlineLabel }) : null] }));
 }
 export default AccountButton;
