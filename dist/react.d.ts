@@ -15,7 +15,7 @@ export interface UseAccountResult {
  */
 export declare function useAccount(): UseAccountResult;
 export interface AccountButtonProps {
-    /** Where sign-in returns to. Default: the current page. */
+    /** Where sign-in returns to, and where the account page links back to. Default: the current page. */
     returnTo?: string;
     className?: string;
     style?: CSSProperties;

@@ -301,8 +301,11 @@ export async function getAccountToken() {
     token = { value, exp: claims.exp, userId: claims.sub };
     return value;
 }
-/** Test helper: resets module state. Not part of the public API. */
-export function __resetAccountStateForTests() {
+/**
+ * Resets the in-memory account state (snapshot, in-flight request, token, timers, listeners).
+ * Public as `resetAccountState` from `@wordspy/accounts/testing`.
+ */
+export function resetAccountState() {
     snapshot = { account: null, checking: false };
     initialised = false;
     inflight = null;
@@ -314,3 +317,5 @@ export function __resetAccountStateForTests() {
     if (detachWindowListeners)
         detachWindowListeners();
 }
+/** @deprecated Old internal name; use `resetAccountState` from `@wordspy/accounts/testing`. */
+export const __resetAccountStateForTests = resetAccountState;

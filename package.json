@@ -1,6 +1,6 @@
 {
   "name": "@wordspy/accounts",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Client and server helpers for WordSpy accounts (accounts.wordspy.ca).",
   "license": "MIT",
@@ -33,11 +33,16 @@
       "types": "./dist/server.d.ts",
       "default": "./dist/server.js"
     },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",

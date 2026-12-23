@@ -11,9 +11,10 @@ import {
   parseMeResponse,
   signInUrl,
   signOutUrl,
+  accountPageUrl,
   subscribeAccount,
 } from "../src/index";
-import { __resetAccountStateForTests } from "../src/account";
+import { resetAccountState } from "../src/testing";
 
 const ORIGIN = "http://localhost:3100";
 const KEY = "wordspy-accounts:me:v1";
@@ -33,7 +34,7 @@ function setOnline(online: boolean) {
 }
 
 beforeEach(() => {
-  __resetAccountStateForTests();
+  resetAccountState();
   localStorage.clear();
   setOnline(true);
   fetchMock = vi.fn();
@@ -191,6 +192,11 @@ describe("helpers", () => {
     expect(signInUrl("https://4play.wordspy.ca/x?y=1")).toBe(`${ORIGIN}/sign-in?returnTo=https%3A%2F%2F4play.wordspy.ca%2Fx%3Fy%3D1`);
     expect(signOutUrl("https://wordspy.ca/")).toBe(`${ORIGIN}/sign-out?returnTo=https%3A%2F%2Fwordspy.ca%2F`);
     expect(signInUrl()).toContain("returnTo=http%3A%2F%2Flocalhost");
+  });
+
+  it("builds the account page URL with returnTo", () => {
+    expect(accountPageUrl("https://4play.wordspy.ca/")).toBe(`${ORIGIN}/account?returnTo=https%3A%2F%2F4play.wordspy.ca%2F`);
+    expect(accountPageUrl()).toBe(`${ORIGIN}/account?returnTo=${encodeURIComponent(window.location.href)}`);
   });
 
   it("validates /api/me bodies", () => {
