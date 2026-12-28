@@ -1,0 +1,89 @@
+name: Security
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  schedule:
+    # Weekly, so new advisories against unchanged code still surface.
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      # Production deps ship inside every app that installs the kit, so any high/critical fails the build.
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      # Dev deps only run on our machines and CI; report moderate+ without blocking.
+      - name: Audit all dependencies
+        run: npm audit --audit-level=moderate || echo "::warning::npm audit found dev dependency advisories"
+
+  # Scanner images are pinned by digest in .github/scanners/Dockerfile (kept current by
+  # Dependabot) and read from there, so a retagged or compromised tag can't change what runs.
+  sast:
+    name: Static analysis (Semgrep)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Semgrep scan
+        run: |
+          image=$(awk '$1 == "FROM" && $4 == "semgrep" { print $2 }' .github/scanners/Dockerfile)
+          [[ "$image" == *@sha256:* ]] || { echo "::error::Semgrep image must be pinned by digest"; exit 1; }
+          docker run --rm -v "$PWD:/src" -w /src "$image" semgrep scan \
+            --config p/default \
+            --config p/typescript \
+            --config p/react \
+            --metrics=off \
+            --error
+
+  secrets:
+    name: Secret scan (Gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The container's user differs from the checkout's owner, so mark the repo safe for git.
+      - name: Gitleaks scan
+        run: |
+          image=$(awk '$1 == "FROM" && $4 == "gitleaks" { print $2 }' .github/scanners/Dockerfile)
+          [[ "$image" == *@sha256:* ]] || { echo "::error::Gitleaks image must be pinned by digest"; exit 1; }
+          docker run --rm -v "$PWD:/repo" \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' \
+            "$image" git /repo --redact --no-banner --exit-code 1
