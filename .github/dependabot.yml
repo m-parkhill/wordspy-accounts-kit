@@ -1,0 +1,27 @@
+version: 2
+updates:
+  # Pinned action SHAs in .github/workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Wait a week before proposing a newly published version, so compromised releases
+    # are usually pulled first. Security updates ignore this and arrive immediately.
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Scanner images used by the Security workflow (see .github/scanners/Dockerfile).
+  - package-ecosystem: docker
+    directory: /.github/scanners
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    groups:
+      scanners:
+        patterns: ["*"]
