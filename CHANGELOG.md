@@ -5,12 +5,14 @@ tag's tarball (see the README).
 
 ## 1.1.0
 
-- **New `@wordspy/accounts/apps` subpath:** `WORDSPY_APPS`, the list of WordSpy apps (name,
-  tagline, address, origins, icon and theme), with `findApp(url)` and `getApp(id)`.
+- **New `@wordspy/accounts/apps` subpath: the app manifest.** Each app serves
+  `/wordspy-app.json` (`APP_MANIFEST_PATH`) describing its name, tagline, icon and theme;
+  `defineAppManifest()` types it and `parseAppManifest()` checks it (required fields, same-origin
+  URLs, hex colours with WCAG AA contrast via `contrastRatio()`, simple lengths and shadows,
+  `KNOWN_FONTS`). The accounts service reads these to show which game sent a player, in its
+  colours, and serves the list at `GET /api/apps` (`AppsResponse`, `ListedApp`).
 - **Shared CSS variables** (`--wordspy-bg`, `--wordspy-accent`, …; see the README) and
-  `themeVariables()` / `themeCss()` to set them from an app's theme, in any CSS framework.
-- Icons: WordSpy's and Scorekeeper's existing ones, and stand-in icons for 4-Play and Grabble
-  (which had none), to be replaced.
+  `themeVariables()` / `themeCss()` to set them from a theme, in any CSS framework.
 
 ## 1.0.1
 

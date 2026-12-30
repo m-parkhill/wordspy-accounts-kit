@@ -1,6 +1,14 @@
-/** Fonts the shared theme can name. Each app loads its own; see `fontStack`. */
-export type AppFontName = "Geist" | "Inter" | "Nunito" | "Fredoka" | "system";
-/** One colour scheme. Every text/background pair here must reach WCAG AA (4.5:1); tests check it. */
+/** Where every app serves its manifest, on its own origin. */
+export declare const APP_MANIFEST_PATH = "/wordspy-app.json";
+/** The manifest format version this kit reads and writes. */
+export declare const APP_MANIFEST_VERSION = 1;
+/**
+ * Fonts the accounts service hosts itself (it can't load fonts from other sites). A theme may
+ * name any of these; anything else falls back to the system font.
+ */
+export declare const KNOWN_FONTS: readonly ["system", "Geist", "Inter", "Nunito", "Fredoka"];
+export type AppFontName = (typeof KNOWN_FONTS)[number];
+/** One colour scheme, as `#rgb` or `#rrggbb`. Text/background pairs must reach WCAG AA (4.5:1). */
 export interface AppColors {
     /** Page background. */
     bg: string;
@@ -25,48 +33,95 @@ export interface AppColors {
 }
 export interface AppTheme {
     light: AppColors;
-    /** Colours for dark mode. Omit when the app has no dark mode: its pages then stay light. */
+    /** Colours for dark mode. Omit when the app has no dark mode: shared pages then stay light. */
     dark?: AppColors;
-    /** Corner radius of buttons and cards, as CSS. */
+    /** Corner radius of buttons, e.g. `"8px"` (cards add a little). */
     radius: string;
-    /** Border width of buttons and cards, as CSS. */
+    /** Border width of buttons and cards, e.g. `"1px"`. */
     borderWidth: string;
-    /** Shadow under buttons and cards, as CSS (`none` for flat apps). */
+    /** Shadow under buttons and cards, e.g. `"0 5px 0 #1D1D3B"`, or `"none"`. */
     shadow: string;
     bodyFont: AppFontName;
     headingFont: AppFontName;
 }
-export type WordSpyAppId = "wordspy" | "4play" | "grabble" | "scorekeeper";
-export interface WordSpyApp {
-    id: WordSpyAppId;
+/** What an app writes in its manifest file. */
+export interface AppManifestInput {
+    version: 1;
+    /** Short stable id, e.g. `"grabble"` (lower-case letters, digits and dashes). */
+    id: string;
     name: string;
     /** One short line for menus and lists. */
     tagline: string;
-    kind: "game" | "tool";
-    /** Home page. */
-    url: string;
-    /** Every origin the app is served from (production). The first is the canonical one. */
-    origins: readonly string[];
+    /** Default `"game"`. */
+    kind?: "game" | "tool";
+    /** Home page: a path on this origin (default `"/"`) or a full URL. */
+    url?: string;
     /**
-     * Square icon as a `data:` URL (SVG, or a PNG at least 64×64), for an <img> `src`. Needs
-     * `img-src data:` in a CSP. Show it with `border-radius: 22%`: the SVG icons draw that corner
-     * themselves, and WordSpy's square PNG needs it to match them.
+     * Square icon (PNG, SVG or WebP, at least 64×64, under 48 KB): a path on this origin. Shown
+     * with `border-radius: 22%`, so leave the corners plain or round them to match.
      */
     icon: string;
-    theme: AppTheme;
+    /** Set false to take the app out of other apps' menus (its sign-in context still works). */
+    listed?: boolean;
+    /** Without a theme, shared pages keep their own look. */
+    theme?: AppTheme;
 }
-/** All WordSpy apps, in the order menus should list them. */
-export declare const WORDSPY_APPS: readonly WordSpyApp[];
-/** The app with this id. */
-export declare function getApp(id: WordSpyAppId): WordSpyApp;
+/** A manifest after `parseAppManifest`: defaults filled in, URLs absolute. */
+export interface AppManifest {
+    version: 1;
+    id: string;
+    name: string;
+    tagline: string;
+    kind: "game" | "tool";
+    url: string;
+    icon: string;
+    listed: boolean;
+    /** null when the manifest had none, or its light colours failed the checks. */
+    theme: AppTheme | null;
+}
+/** One entry of the accounts service's `GET /api/apps`. */
+export interface ListedApp {
+    id: string;
+    name: string;
+    tagline: string;
+    kind: "game" | "tool";
+    url: string;
+    /** A `data:` URL. Show it only in an <img> (allow `img-src data:`), with `border-radius: 22%`. */
+    icon: string;
+}
+export interface AppsResponse {
+    version: 1;
+    apps: ListedApp[];
+}
+/** Types an app's manifest object; returns it unchanged. */
+export declare function defineAppManifest(manifest: AppManifestInput): AppManifestInput;
+export type ParsedAppManifest = {
+    ok: true;
+    manifest: AppManifest;
+    warnings: string[];
+} | {
+    ok: false;
+    errors: string[];
+};
+/** Text/background pairs that must reach 4.5:1. */
+export declare const CONTRAST_PAIRS: [keyof AppColors, keyof AppColors][];
+/** WCAG 2 contrast ratio of two `#rgb` / `#rrggbb` colours (1 to 21). */
+export declare function contrastRatio(a: string, b: string): number;
+/** Problems with one colour scheme: bad values, then text pairs under 4.5:1. Empty when fine. */
+export declare function checkColors(value: unknown, scheme: string): string[];
 /**
- * The app a URL (or bare origin) belongs to, matched on its exact origin, or null.
- * Bad URLs, other sites and look-alike hosts return null.
+ * Checks a manifest fetched from `origin` and fills in defaults. Problems that make it unusable
+ * (missing name, icon on another site…) are errors; a bad theme is only a warning and the
+ * manifest comes back with `theme: null` (or without `dark`), so the app still gets a name and
+ * icon. `allowedOrigins` lets `url` and `icon` point at the app's other origins (e.g. www).
  */
-export declare function findApp(urlOrOrigin: string | null | undefined): WordSpyApp | null;
+export declare function parseAppManifest(value: unknown, origin: string, options?: {
+    allowedOrigins?: readonly string[];
+}): ParsedAppManifest;
 /**
- * The shared CSS custom properties. Kit components and the accounts pages read these; each app
- * sets them from its theme (with `themeVariables()`), whatever its CSS framework.
+ * The shared CSS custom properties. Shared parts (the accounts pages, the kit's menus) read
+ * these; an app sets them from its theme with `themeCss()` or `themeVariables()`, whatever its
+ * CSS framework.
  */
 export declare const THEME_VARIABLES: {
     readonly bg: "--wordspy-bg";
@@ -90,7 +145,7 @@ export declare const THEME_VARIABLES: {
  * `themeVariables()` instead (e.g. `"Nunito"` → `"var(--font-nunito), sans-serif"`).
  */
 export declare function fontStack(font: AppFontName): string;
-/** True for a value that's safe to put in a CSS declaration (no `;`, braces, `<`, quotes but `"`, or `\`). */
+/** True for a value that's safe in a CSS declaration (no `;`, braces, `<`, `\` or `'`). */
 export declare function isSafeCssValue(value: string): boolean;
 /**
  * The shared CSS variables for one colour scheme, e.g. `{ "--wordspy-bg": "#46B8F5", … }`.

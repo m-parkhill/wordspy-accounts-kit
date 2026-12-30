@@ -9,8 +9,8 @@ signed in, links to sign-in/out, and lets your server check identity.
 - `@wordspy/accounts/react`: `useAccount()` and `<AccountButton/>` (inline styles, no CSS
   framework).
 - `@wordspy/accounts/server`: `verifyAccountToken()` with `jose` and the service's JWKS.
-- `@wordspy/accounts/apps`: the list of WordSpy apps (names, addresses, icons, themes) and the
-  shared CSS variables. No React, no DOM.
+- `@wordspy/accounts/apps`: the app manifest format (each app's name, icon and theme, served by
+  the app itself) with its checks, and the shared CSS variables. No React, no DOM.
 
 Works on Safari 15 / iOS 15 (same `browserslist` and lint rules as the games).
 
@@ -169,24 +169,67 @@ Defaults: issuer `https://accounts.wordspy.ca`, audience `wordspy`, JWKS
 "http://localhost:3100"` in dev). The JWKS is cached for 10 minutes. Use `isAdmin` in place of
 email-based admin checks.
 
-## The WordSpy apps and shared theme
+## App manifests and the shared theme
 
-`@wordspy/accounts/apps` is the one list of WordSpy apps. The accounts service uses it to show
-which game sent a player to sign in ("Sign in to Grabble", in Grabble's colours), and the games
-use it to link to each other. **To add a game, add it to `WORDSPY_APPS` and release the kit**;
-the tests check its colours for contrast and its values for CSS safety.
+`@wordspy/accounts/apps` defines how a WordSpy app describes itself. **Each app serves a JSON
+manifest at `/wordspy-app.json` on its own origin** (`APP_MANIFEST_PATH`): name, one-line
+tagline, icon, and theme. The accounts service reads the manifests of the apps in its
+`TRUSTED_ORIGINS`, to name and dress its sign-in and account pages in the game a player came
+from, and serves the combined list at `GET /api/apps` for the games' menus. The data lives with
+each app, so a change to a game's look ships with that game's deploy; the kit changes only when
+the format does.
 
 ```ts
-import { WORDSPY_APPS, findApp, getApp, themeCss } from "@wordspy/accounts/apps";
+// src/wordspy-app.ts in your app: one source for the manifest (and, ideally, your own CSS)
+import { defineAppManifest } from "@wordspy/accounts/apps";
 
-findApp("https://grabble.wordspy.ca/play"); // the Grabble entry (exact origin match), or null
-getApp("4play").tagline;
-img.src = app.icon; // a data: URL, so allow `img-src data:` in your CSP
+export const wordspyApp = defineAppManifest({
+  version: 1,
+  id: "grabble",
+  name: "Grabble",
+  tagline: "Grab your letters. Beat the clock.",
+  icon: "/wordspy-app-icon.svg", // a square PNG, SVG or WebP on your origin, ≥ 64×64, < 48 KB
+  // kind: "tool", url: "/play", listed: false (hides it from other apps' menus)
+  theme: {
+    light: { bg: "#46B8F5", bgInk: "#1D1D3B", surface: "#ffffff", ink: "#1D1D3B", muted: "#3F3F5E",
+      border: "#1D1D3B", accent: "#FFC93C", accentInk: "#1D1D3B", accentBorder: "#1D1D3B", link: "#1E5FC0" },
+    // dark: { … } — leave it out if your app has no dark mode
+    radius: "18px", borderWidth: "3px", shadow: "0 5px 0 #1D1D3B",
+    bodyFont: "Nunito", headingFont: "Fredoka",
+  },
+});
 ```
 
-Each app has `id`, `name`, `tagline`, `kind` (`"game"` or `"tool"`), `url`, `origins`, `icon`
-(a square image as a `data:` URL: inline SVG, or WordSpy's own 64×64 PNG favicon; show it
-with `border-radius: 22%` so they all match), and a `theme`.
+```ts
+// src/app/wordspy-app.json/route.ts
+import { wordspyApp } from "@/wordspy-app";
+
+export const dynamic = "force-static";
+export function GET() {
+  return Response.json(wordspyApp, { headers: { "Cache-Control": "public, max-age=300" } });
+}
+```
+
+And a test, so a bad value fails your build rather than being ignored in production:
+
+```ts
+import { parseAppManifest } from "@wordspy/accounts/apps";
+const result = parseAppManifest(wordspyApp, "https://grabble.wordspy.ca");
+expect(result).toMatchObject({ ok: true, warnings: [] });
+```
+
+**What `parseAppManifest` checks** (the accounts service runs the same checks on what it fetches):
+
+- `id` (lower-case letters, digits, dashes), `name` (≤ 40) and `tagline` (≤ 120) are required;
+  `url` (default `/`) and `icon` must be on the app's own origin. Any of these wrong: the
+  manifest is rejected.
+- Colours must be `#rgb` or `#rrggbb`, and these pairs must reach WCAG AA, 4.5:1: `bgInk` on
+  `bg`, `ink`, `muted` and `link` on `surface`, `accentInk` on `accent` (`contrastRatio()`). If
+  the light colours fail, the theme is ignored (the app keeps its name and icon); if only `dark`
+  fails, shared pages stay light.
+- `radius` and `borderWidth` are simple lengths (`8px`, `0.5rem`); `shadow` is `none` or one or
+  two plain box-shadows; fonts are one of `KNOWN_FONTS` (`system`, `Geist`, `Inter`, `Nunito`,
+  `Fredoka`), the ones the accounts service hosts. Otherwise a default, with a warning.
 
 ### Shared CSS variables
 
@@ -199,17 +242,17 @@ so they work with Tailwind, CSS Modules or plain CSS alike:
 | `--wordspy-surface`, `--wordspy-ink`, `--wordspy-muted` | Cards, and body and secondary text on them |
 | `--wordspy-border` | Borders and dividers |
 | `--wordspy-accent`, `--wordspy-accent-ink` | Primary buttons, and their text |
-| `--wordspy-accent-border` | Button outlines and the selected tab (usually the accent; Grabble's navy) |
+| `--wordspy-accent-border` | Button outlines and the selected tab (usually the accent) |
 | `--wordspy-link` | Links, secondary buttons and focus rings |
 | `--wordspy-radius`, `--wordspy-border-width`, `--wordspy-shadow` | Shape of buttons and cards |
 | `--wordspy-font-body`, `--wordspy-font-heading` | Font stacks |
 
-Set them from your app's theme with `themeCss(theme)` (a stylesheet for `:root`, with a dark
-block if the theme has dark colours) or `themeVariables(theme, scheme)` (an object for a React
-`style`). If you load fonts with `next/font`, pass a resolver so the stack uses its variable:
+Set them from a theme with `themeCss(theme)` (a stylesheet for `:root`, with a dark block if the
+theme has dark colours) or `themeVariables(theme, scheme)` (an object for a React `style`). If
+you load fonts with `next/font`, pass a resolver so the stack uses its variable:
 
 ```ts
-const css = themeCss(getApp("grabble").theme, {
+const css = themeCss(wordspyApp.theme!, {
   resolveFont: (font) => (font === "Fredoka" ? "var(--font-fredoka), sans-serif" : "var(--font-nunito), sans-serif"),
 });
 ```
