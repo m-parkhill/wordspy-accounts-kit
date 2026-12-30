@@ -288,7 +288,7 @@ export const THEME_VARIABLES = {
   headingFont: "--wordspy-font-heading",
 } as const;
 
-const GENERIC_FALLBACK = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+const GENERIC_FALLBACK = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
 /**
  * Default CSS font stacks. Apps that load fonts with `next/font` pass their own resolver to
