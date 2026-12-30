@@ -3,6 +3,15 @@
 All notable changes to `@wordspy/accounts`. Versions are git tags (`vX.Y.Z`); apps install a
 tag's tarball (see the README).
 
+## 1.1.0
+
+- **New `@wordspy/accounts/apps` subpath:** `WORDSPY_APPS`, the list of WordSpy apps (name,
+  tagline, address, origins, icon and theme), with `findApp(url)` and `getApp(id)`.
+- **Shared CSS variables** (`--wordspy-bg`, `--wordspy-accent`, …; see the README) and
+  `themeVariables()` / `themeCss()` to set them from an app's theme, in any CSS framework.
+- Icons: WordSpy's and Scorekeeper's existing ones, and stand-in icons for 4-Play and Grabble
+  (which had none), to be replaced.
+
 ## 1.0.1
 
 - **New `@wordspy/accounts/testing` subpath** for apps' own tests: `resetAccountState()` (in-memory

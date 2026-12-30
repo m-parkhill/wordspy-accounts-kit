@@ -9,6 +9,8 @@ signed in, links to sign-in/out, and lets your server check identity.
 - `@wordspy/accounts/react`: `useAccount()` and `<AccountButton/>` (inline styles, no CSS
   framework).
 - `@wordspy/accounts/server`: `verifyAccountToken()` with `jose` and the service's JWKS.
+- `@wordspy/accounts/apps`: the list of WordSpy apps (names, addresses, icons, themes) and the
+  shared CSS variables. No React, no DOM.
 
 Works on Safari 15 / iOS 15 (same `browserslist` and lint rules as the games).
 
@@ -166,6 +168,53 @@ Defaults: issuer `https://accounts.wordspy.ca`, audience `wordspy`, JWKS
 `{ accountsOrigin, issuer, audience, jwksUrl }` to override (e.g. `accountsOrigin:
 "http://localhost:3100"` in dev). The JWKS is cached for 10 minutes. Use `isAdmin` in place of
 email-based admin checks.
+
+## The WordSpy apps and shared theme
+
+`@wordspy/accounts/apps` is the one list of WordSpy apps. The accounts service uses it to show
+which game sent a player to sign in ("Sign in to Grabble", in Grabble's colours), and the games
+use it to link to each other. **To add a game, add it to `WORDSPY_APPS` and release the kit**;
+the tests check its colours for contrast and its values for CSS safety.
+
+```ts
+import { WORDSPY_APPS, findApp, getApp, themeCss } from "@wordspy/accounts/apps";
+
+findApp("https://grabble.wordspy.ca/play"); // the Grabble entry (exact origin match), or null
+getApp("4play").tagline;
+img.src = app.icon; // a data: URL, so allow `img-src data:` in your CSP
+```
+
+Each app has `id`, `name`, `tagline`, `kind` (`"game"` or `"tool"`), `url`, `origins`, `icon`
+(a square image as a `data:` URL: inline SVG, or WordSpy's own 64×64 PNG favicon; show it
+with `border-radius: 22%` so they all match), and a `theme`.
+
+### Shared CSS variables
+
+Shared parts (the accounts pages, and later the kit's menus) read these CSS custom properties,
+so they work with Tailwind, CSS Modules or plain CSS alike:
+
+| Variable | Meaning |
+| --- | --- |
+| `--wordspy-bg`, `--wordspy-bg-ink` | Page background, and text drawn straight on it |
+| `--wordspy-surface`, `--wordspy-ink`, `--wordspy-muted` | Cards, and body and secondary text on them |
+| `--wordspy-border` | Borders and dividers |
+| `--wordspy-accent`, `--wordspy-accent-ink` | Primary buttons, and their text |
+| `--wordspy-link` | Links, secondary buttons and focus rings |
+| `--wordspy-radius`, `--wordspy-border-width`, `--wordspy-shadow` | Shape of buttons and cards |
+| `--wordspy-font-body`, `--wordspy-font-heading` | Font stacks |
+
+Set them from your app's theme with `themeCss(theme)` (a stylesheet for `:root`, with a dark
+block if the theme has dark colours) or `themeVariables(theme, scheme)` (an object for a React
+`style`). If you load fonts with `next/font`, pass a resolver so the stack uses its variable:
+
+```ts
+const css = themeCss(getApp("grabble").theme, {
+  resolveFont: (font) => (font === "Fredoka" ? "var(--font-fredoka), sans-serif" : "var(--font-nunito), sans-serif"),
+});
+```
+
+A theme without `dark` colours means the app has no dark mode; `themeCss()` then sets
+`color-scheme: light` so shared pages stay light too.
 
 ## Testing your app
 
