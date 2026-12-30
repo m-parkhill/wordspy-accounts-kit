@@ -199,6 +199,7 @@ so they work with Tailwind, CSS Modules or plain CSS alike:
 | `--wordspy-surface`, `--wordspy-ink`, `--wordspy-muted` | Cards, and body and secondary text on them |
 | `--wordspy-border` | Borders and dividers |
 | `--wordspy-accent`, `--wordspy-accent-ink` | Primary buttons, and their text |
+| `--wordspy-accent-border` | Button outlines and the selected tab (usually the accent; Grabble's navy) |
 | `--wordspy-link` | Links, secondary buttons and focus rings |
 | `--wordspy-radius`, `--wordspy-border-width`, `--wordspy-shadow` | Shape of buttons and cards |
 | `--wordspy-font-body`, `--wordspy-font-heading` | Font stacks |

@@ -26,6 +26,8 @@ export interface AppColors {
   accent: string;
   /** Text on `accent`. */
   accentInk: string;
+  /** Outline of primary and secondary buttons, and the selected-tab marker (usually `accent`). */
+  accentBorder: string;
   /** Links, secondary buttons and focus rings on `surface`. */
   link: string;
 }
@@ -116,6 +118,7 @@ export const WORDSPY_APPS: readonly WordSpyApp[] = [
         border: "#e0e0e0",
         accent: "#b45309",
         accentInk: "#ffffff",
+        accentBorder: "#b45309",
         link: "#9a3412",
       },
       dark: {
@@ -127,6 +130,7 @@ export const WORDSPY_APPS: readonly WordSpyApp[] = [
         border: "#2b3648",
         accent: "#d97706",
         accentInk: "#0b1220",
+        accentBorder: "#d97706",
         link: "#fbbf24",
       },
       radius: "12px",
@@ -155,6 +159,7 @@ export const WORDSPY_APPS: readonly WordSpyApp[] = [
         border: "#cbd5e1",
         accent: "#4f46e5",
         accentInk: "#ffffff",
+        accentBorder: "#4f46e5",
         link: "#4338ca",
       },
       radius: "8px",
@@ -184,6 +189,7 @@ export const WORDSPY_APPS: readonly WordSpyApp[] = [
         border: "#1D1D3B",
         accent: "#FFC93C",
         accentInk: "#1D1D3B",
+        accentBorder: "#1D1D3B",
         link: "#1E5FC0",
       },
       radius: "18px",
@@ -211,6 +217,7 @@ export const WORDSPY_APPS: readonly WordSpyApp[] = [
         border: "#dedad0",
         accent: "#1f6f5c",
         accentInk: "#ffffff",
+        accentBorder: "#1f6f5c",
         link: "#1f6f5c",
       },
       dark: {
@@ -222,6 +229,7 @@ export const WORDSPY_APPS: readonly WordSpyApp[] = [
         border: "#333a37",
         accent: "#3fb28f",
         accentInk: "#0b1512",
+        accentBorder: "#3fb28f",
         link: "#5fd1ad",
       },
       radius: "12px",
@@ -271,6 +279,7 @@ export const THEME_VARIABLES = {
   border: "--wordspy-border",
   accent: "--wordspy-accent",
   accentInk: "--wordspy-accent-ink",
+  accentBorder: "--wordspy-accent-border",
   link: "--wordspy-link",
   radius: "--wordspy-radius",
   borderWidth: "--wordspy-border-width",

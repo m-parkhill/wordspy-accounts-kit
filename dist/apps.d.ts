@@ -18,6 +18,8 @@ export interface AppColors {
     accent: string;
     /** Text on `accent`. */
     accentInk: string;
+    /** Outline of primary and secondary buttons, and the selected-tab marker (usually `accent`). */
+    accentBorder: string;
     /** Links, secondary buttons and focus rings on `surface`. */
     link: string;
 }
@@ -75,6 +77,7 @@ export declare const THEME_VARIABLES: {
     readonly border: "--wordspy-border";
     readonly accent: "--wordspy-accent";
     readonly accentInk: "--wordspy-accent-ink";
+    readonly accentBorder: "--wordspy-accent-border";
     readonly link: "--wordspy-link";
     readonly radius: "--wordspy-radius";
     readonly borderWidth: "--wordspy-border-width";
